@@ -114,7 +114,7 @@
             <div class="card-header d-flex flex-wrap align-items-center gap-2">
                 <span>Live data graph</span>
                 <span class="badge text-bg-{{ $customer->is_online ? 'success' : 'secondary' }}" id="usageOnlineBadge">{{ $customer->is_online ? 'Online' : 'Offline' }}</span>
-                <span class="ms-auto small text-muted" id="usagePollHint">Auto-refresh every 10s</span>
+                <span class="ms-auto small text-muted" id="usagePollHint">Auto-refresh every 1s</span>
             </div>
             <div class="card-body">
                 <div class="row g-3 usage-stat-row mb-3">
@@ -232,7 +232,7 @@
             if (json.chart) paint(json.chart);
         } catch (e) { /* ignore transient */ }
     }
-    setInterval(poll, 10000);
+    setInterval(poll, 1000);
 })();
 </script>
 @endpush

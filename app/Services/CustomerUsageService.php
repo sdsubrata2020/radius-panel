@@ -9,10 +9,10 @@ use Illuminate\Support\Collection;
 class CustomerUsageService
 {
     /** Minimum seconds between samples for the same customer. */
-    public const SAMPLE_INTERVAL = 10;
+    public const SAMPLE_INTERVAL = 1;
 
-    /** Keep samples for this many hours. */
-    public const RETENTION_HOURS = 48;
+    /** Keep samples for this many hours (1s polling keeps the window short). */
+    public const RETENTION_HOURS = 2;
 
     public function record(Customer $customer, bool $force = false): ?CustomerUsageSample
     {
@@ -65,12 +65,12 @@ class CustomerUsageService
      *   current: array<string, mixed>
      * }
      */
-    public function chart(Customer $customer, int $hours = 24): array
+    public function chart(Customer $customer, int $hours = 2): array
     {
         /** @var Collection<int, CustomerUsageSample> $samples */
         $samples = CustomerUsageSample::query()
             ->where('customer_id', $customer->id)
-            ->where('sampled_at', '>=', now()->subHours(max(1, min($hours, 48))))
+            ->where('sampled_at', '>=', now()->subHours(max(1, min($hours, self::RETENTION_HOURS))))
             ->orderBy('sampled_at')
             ->get();
 

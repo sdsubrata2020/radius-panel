@@ -126,7 +126,7 @@ class CustomerController extends Controller
         $this->authorizeCustomer($customer);
         $sync = $this->mikrotik->syncCustomerSession($customer);
         $customer->refresh();
-        $hours = (int) min(max(request()->integer('hours', 24), 1), 48);
+        $hours = (int) min(max(request()->integer('hours', 2), 1), CustomerUsageService::RETENTION_HOURS);
 
         return response()->json([
             'ok' => $sync['ok'],
