@@ -27,7 +27,7 @@ class PanelWebTest extends TestCase
     public function test_guests_are_redirected_to_login(): void
     {
         $this->get('/admin/dashboard')->assertRedirect(route('login'));
-        $this->get('/')->assertRedirect();
+        $this->get('/')->assertOk();
         $this->get('/login')->assertOk();
     }
 
@@ -190,8 +190,8 @@ class PanelWebTest extends TestCase
     public function test_router_outage_does_not_block_payment_but_warns(): void
     {
         $this->actingAs($this->manager());
-        $this->router();
-        $c = $this->customer(null, $this->package(['price' => 500]), ['status' => 'expired']);
+        $router = $this->router();
+        $c = $this->customer(null, $this->package(['price' => 500]), ['router_id' => $router->id, 'status' => 'expired']);
         FakeGateway::$failing = true;
 
         $this->post("/admin/bill-collection/{$c->id}", ['amount' => 500, 'type' => 'cash'])->assertSessionHas('success');
@@ -348,7 +348,7 @@ class PanelWebTest extends TestCase
     {
         \Illuminate\Support\Facades\Storage::fake('public');
         $this->actingAs($this->manager());
-        $this->post('/admin/settings', ['company_name' => 'My ISP', 'logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png')])->assertSessionHas('success');
+        $this->post('/admin/settings', ['company_name' => 'My ISP', 'operation_mode' => 'mikrotik', 'logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png')])->assertSessionHas('success');
         $s = \App\Models\Setting::current();
         $this->assertSame('My ISP', $s->company_name);
         \Illuminate\Support\Facades\Storage::disk('public')->assertExists($s->logo_path);

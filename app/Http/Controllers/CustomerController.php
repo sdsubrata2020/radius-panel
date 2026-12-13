@@ -12,8 +12,10 @@ use App\Models\User;
 use App\Models\Zone;
 use App\Services\BillingService;
 use App\Services\CustomerService;
+use App\Services\CustomerUsageService;
 use App\Services\MikrotikService;
 use App\Services\PortalAccountService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,6 +42,7 @@ class CustomerController extends Controller
         private BillingService $billing,
         private PortalAccountService $portal,
         private MikrotikService $mikrotik,
+        private CustomerUsageService $usage,
     ) {
     }
 
@@ -109,10 +112,27 @@ class CustomerController extends Controller
     public function show(Customer $customer): View
     {
         $this->authorizeCustomer($customer);
-        $customer->load(['pop.manager', 'pop.subManager', 'package', 'area', 'zone', 'subZone', 'billingCycle', 'router', 'creator', 'payments' => fn ($q) => $q->limit(20), 'activities.user', 'invoices' => fn ($q) => $q->limit(10)]);
+        $this->mikrotik->syncCustomerSession($customer);
+        $customer->refresh()->load(['pop.manager', 'pop.subManager', 'package', 'area', 'zone', 'subZone', 'billingCycle', 'router', 'creator', 'payments' => fn ($q) => $q->limit(20), 'activities.user', 'invoices' => fn ($q) => $q->limit(10)]);
         $portalUser = User::query()->where('customer_id', $customer->id)->where('role', User::ROLE_CUSTOMER)->first();
+        $usageChart = $this->usage->chart($customer);
 
-        return view('customers.show', compact('customer', 'portalUser'));
+        return view('customers.show', compact('customer', 'portalUser', 'usageChart'));
+    }
+
+    /** Live JSON for the customer usage charts (polls MikroTik + appends a sample). */
+    public function usageLive(Customer $customer): JsonResponse
+    {
+        $this->authorizeCustomer($customer);
+        $sync = $this->mikrotik->syncCustomerSession($customer);
+        $customer->refresh();
+        $hours = (int) min(max(request()->integer('hours', 24), 1), 48);
+
+        return response()->json([
+            'ok' => $sync['ok'],
+            'message' => $sync['message'],
+            'chart' => $this->usage->chart($customer, $hours),
+        ]);
     }
 
     /** Create (or re-enable) the customer's self-service portal login. */

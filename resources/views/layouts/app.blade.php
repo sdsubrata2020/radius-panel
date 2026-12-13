@@ -9,23 +9,33 @@
     <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
     <link href="{{ asset('css/panel.css') }}?v={{ @filemtime(public_path('css/panel.css')) }}" rel="stylesheet">
+    @stack('styles')
 </head>
 <body>
 @php
     $u = auth()->user();
     $menu = [
-        ['label' => 'Dashboard', 'icon' => 'speedometer2', 'route' => 'dashboard', 'match' => 'dashboard'],
-        ['label' => 'Network Centre', 'icon' => 'hdd-network', 'children' => array_values(array_filter([
+        ['label' => 'Main', 'icon' => 'grid', 'children' => [
+            ['label' => 'Dashboard', 'route' => 'dashboard', 'match' => 'dashboard'],
+            ['label' => 'Customer Search', 'route' => 'customers.search', 'match' => 'customers.search'],
+            ['label' => 'Payment Issues', 'route' => 'issues.index', 'match' => 'issues.*'],
+        ]],
+        ['label' => 'Network', 'icon' => 'hdd-network', 'children' => array_values(array_filter([
             ['label' => 'ONU Info', 'route' => 'onus.index', 'match' => 'onus.*'],
             ['label' => 'Pops / Areas', 'route' => 'pops.index', 'match' => 'pops.*'],
             $u->isAdmin() ? ['label' => 'Zone Manager', 'route' => 'zones.index', 'match' => 'zones.*'] : null,
             $u->isAdmin() ? ['label' => 'Device Manager', 'route' => 'routers.index', 'match' => 'routers.*'] : null,
+            ['label' => 'Network Map', 'route' => 'network.map', 'match' => 'network.map'],
+            $u->isAdmin() ? ['label' => 'Topology', 'route' => 'topology.index', 'match' => 'topology.*'] : null,
+            $u->isAdmin() ? ['label' => 'Network Events', 'route' => 'network.events.index', 'match' => 'network.events.*'] : null,
+            ['label' => 'Conflicts', 'route' => 'conflicts.index', 'match' => 'conflicts.*'],
         ]))],
-        ['label' => 'Operation Centre', 'icon' => 'box-seam', 'children' => [
+        ['label' => 'Operation', 'icon' => 'box-seam', 'children' => array_values(array_filter([
             ['label' => 'Packages', 'route' => 'packages.index', 'match' => 'packages.index'],
             ['label' => 'Sub Packages', 'route' => 'packages.sub', 'match' => 'packages.sub'],
-        ]],
-        ['label' => 'Customer Search', 'icon' => 'search', 'route' => 'customers.search', 'match' => 'customers.search'],
+            ['label' => 'Package Change', 'route' => 'package-change', 'match' => 'package-change*'],
+            $u->isAdmin() ? ['label' => 'Bulk Import', 'route' => 'bulk-import.index', 'match' => 'bulk-import.*'] : null,
+        ]))],
         ['label' => 'Customers', 'icon' => 'people', 'children' => [
             ['label' => 'Active Customers', 'route' => 'customers.scope', 'params' => ['scope' => 'active'], 'url' => '/admin/customers/active'],
             ['label' => 'Add Customer', 'route' => 'customers.create', 'match' => 'customers.create'],
@@ -35,37 +45,58 @@
             ['label' => 'Expired Customers', 'route' => 'customers.scope', 'params' => ['scope' => 'expired'], 'url' => '/admin/customers/expired'],
             ['label' => 'Offline Customers', 'route' => 'customers.scope', 'params' => ['scope' => 'offline'], 'url' => '/admin/customers/offline'],
             ['label' => 'Online Customers', 'route' => 'customers.scope', 'params' => ['scope' => 'online'], 'url' => '/admin/customers/online'],
-            ['label' => 'Package Change', 'route' => 'package-change', 'match' => 'package-change*'],
             ['label' => 'Pending Customers', 'route' => 'customers.scope', 'params' => ['scope' => 'pending'], 'url' => '/admin/customers/pending'],
             ['label' => 'Recent Customers', 'route' => 'customers.scope', 'params' => ['scope' => 'new-join'], 'url' => '/admin/customers/new-join'],
         ]],
         ['label' => 'Support', 'icon' => 'headset', 'children' => array_values(array_filter([
+            ['label' => 'Support Home', 'route' => 'support.home', 'match' => 'support.home'],
+            ['label' => 'Tickets', 'route' => 'tickets.index', 'match' => 'tickets.*'],
+            ['label' => 'Technician Tasks', 'route' => 'tasks.index', 'match' => 'tasks.*'],
+            ['label' => 'Live Chat', 'route' => 'chat.index', 'match' => 'chat.*'],
             $u->isAdmin() ? ['label' => 'Login Attempts', 'route' => 'logs.logins', 'match' => 'logs.logins'] : null,
             ['label' => 'Radius Logs', 'route' => 'logs.radius', 'match' => 'logs.radius'],
-            ['label' => 'Support Home', 'route' => 'support.home', 'match' => 'support.*'],
         ]))],
-        ['label' => 'Accounts', 'icon' => 'cash-coin', 'children' => array_values(array_filter([
+        ['label' => 'Accounting', 'icon' => 'cash-coin', 'children' => array_values(array_filter([
             ['label' => 'Bill Collection', 'route' => 'bills.index', 'match' => 'bills.*'],
+            ['label' => 'Invoice Centre', 'route' => 'invoices.index', 'match' => 'invoices.*'],
+            ['label' => 'Online Payments', 'route' => 'online-payments.index', 'match' => 'online-payments.*'],
+            $u->isAdmin() ? ['label' => 'Payment Gateways', 'route' => 'gateways.index', 'match' => 'gateways.*'] : null,
             $u->isAdmin() ? ['label' => 'Send to Reseller', 'route' => 'reseller-fund.index', 'match' => 'reseller-fund.*'] : null,
         ]))],
         ['label' => 'Reports', 'icon' => 'bar-chart', 'children' => array_values(array_filter([
+            ['label' => 'Customers CSV', 'route' => 'reports.customers', 'match' => 'reports.customers'],
+            ['label' => 'Finance CSV', 'route' => 'reports.finance', 'match' => 'reports.finance'],
             ['label' => 'bKash Report', 'route' => 'payments.bkash', 'match' => 'payments.bkash'],
             ['label' => 'Payment History', 'route' => 'payments.index', 'match' => 'payments.index'],
             ['label' => 'Reseller Balance Log', 'route' => 'balance.log', 'match' => 'balance.log'],
             ['label' => 'POP Recharge Report', 'route' => 'balance.recharge', 'match' => 'balance.recharge'],
-            $u->isAdmin() ? ['label' => 'Reseller Fund Report', 'route' => 'reseller-fund.index', 'match' => 'reseller-fund.*'] : null,
             $u->isAdmin() ? ['label' => 'View Income', 'route' => 'income.index', 'match' => 'income.index'] : null,
             $u->isAdmin() ? ['label' => 'Income Report', 'route' => 'income.report', 'match' => 'income.report'] : null,
             $u->isAdmin() ? ['label' => 'View Expense', 'route' => 'expense.index', 'match' => 'expense.index'] : null,
             $u->isAdmin() ? ['label' => 'Expense Report', 'route' => 'expense.report', 'match' => 'expense.report'] : null,
         ]))],
-        ['label' => 'Payment Issues', 'icon' => 'exclamation-triangle', 'route' => 'issues.index', 'match' => 'issues.*'],
     ];
     if ($u->isAdmin()) {
+        $menu[] = ['label' => 'Inventory', 'icon' => 'boxes', 'children' => [
+            ['label' => 'Stock Items', 'route' => 'inventory.items.index', 'match' => 'inventory.items.*'],
+            ['label' => 'Purchases', 'route' => 'inventory.purchases.index', 'match' => 'inventory.purchases.*'],
+            ['label' => 'Assets', 'route' => 'inventory.assets.index', 'match' => 'inventory.assets.*'],
+        ]];
         $menu[] = ['label' => 'Admin & HR', 'icon' => 'person-gear', 'children' => [
             ['label' => 'Users / Resellers', 'route' => 'users.index', 'match' => 'users.*'],
+            ['label' => 'Employees', 'route' => 'employees.index', 'match' => 'employees.*'],
+            ['label' => 'Attendance', 'route' => 'attendance.index', 'match' => 'attendance.*'],
+            ['label' => 'Leave', 'route' => 'leaves.index', 'match' => 'leaves.*'],
+            ['label' => 'Payroll', 'route' => 'payroll.index', 'match' => 'payroll.*'],
         ]];
-        $menu[] = ['label' => 'Settings', 'icon' => 'gear', 'route' => 'settings.edit', 'match' => 'settings.*'];
+        $menu[] = ['label' => 'Comms', 'icon' => 'chat-dots', 'children' => [
+            ['label' => 'SMS Center', 'route' => 'sms.index', 'match' => 'sms.*'],
+            ['label' => 'Telegram', 'route' => 'telegram.index', 'match' => 'telegram.*'],
+        ]];
+        $menu[] = ['label' => 'Settings', 'icon' => 'gear', 'children' => [
+            ['label' => 'Panel Settings', 'route' => 'settings.edit', 'match' => 'settings.*'],
+            ['label' => 'Front Website', 'route' => 'front-settings.index', 'match' => 'front-settings.*'],
+        ]];
     }
     $setting = \App\Models\Setting::query()->first();
     $company = $setting?->company_name ?: config('app.name');

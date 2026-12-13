@@ -78,7 +78,7 @@ class BulkImportService
             }
         });
 
-        $summary = compact('created', 'updated', 'skipped', 'total' => count($rows));
+        $summary = ['created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'total' => count($rows)];
         $batch->update(['status' => 'committed', 'summary' => $summary]);
 
         return $batch->fresh();

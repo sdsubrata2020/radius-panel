@@ -202,6 +202,63 @@ class MikrotikService
         return ['routers' => $routers->count(), 'failed' => $failed, 'online' => count($seen)];
     }
 
+    /**
+     * Pull this customer's live /ppp/active row, update session fields, and store a usage sample.
+     *
+     * @return array{ok:bool,online:bool,skipped:bool,message:string}
+     */
+    public function syncCustomerSession(Customer $customer): array
+    {
+        $router = $this->routerFor($customer);
+        if (! $router) {
+            return ['ok' => true, 'online' => false, 'skipped' => true, 'message' => 'No active router configured.'];
+        }
+
+        try {
+            $match = null;
+            foreach ($this->gateway->activeSessions($router) as $s) {
+                if ((string) ($s['name'] ?? '') === (string) $customer->username) {
+                    $match = $s;
+                    break;
+                }
+            }
+
+            if ($match) {
+                $customer->forceFill([
+                    'is_online' => true,
+                    'last_seen_at' => now(),
+                    'session_ip' => $match['address'] ?? null,
+                    'session_uptime' => $match['uptime'] ?? null,
+                    'session_bytes_in' => $match['bytes_in'] ?? null,
+                    'session_bytes_out' => $match['bytes_out'] ?? null,
+                    'sync_error' => null,
+                ])->save();
+            } else {
+                $customer->forceFill([
+                    'is_online' => false,
+                    'session_ip' => null,
+                    'session_uptime' => null,
+                    'session_bytes_in' => null,
+                    'session_bytes_out' => null,
+                    'sync_error' => null,
+                ])->save();
+            }
+
+            app(CustomerUsageService::class)->record($customer->fresh(), force: true);
+
+            return [
+                'ok' => true,
+                'online' => (bool) $match,
+                'skipped' => false,
+                'message' => $match ? 'Live session refreshed.' : 'Customer is offline on router.',
+            ];
+        } catch (Throwable $e) {
+            $this->log($router->name, 'error', 'Session sync failed for '.$customer->username.': '.$e->getMessage());
+
+            return ['ok' => false, 'online' => (bool) $customer->is_online, 'skipped' => false, 'message' => $e->getMessage()];
+        }
+    }
+
     /** @return array{ok:bool,names:array<int,string>,message:string} */
     public function listSecretNames(Router $router): array
     {

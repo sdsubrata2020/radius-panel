@@ -43,6 +43,7 @@ class Customer extends Model
     public function invoices(): HasMany { return $this->hasMany(Invoice::class)->latest(); }
     public function payments(): HasMany { return $this->hasMany(Payment::class)->latest('paid_on'); }
     public function activities(): HasMany { return $this->hasMany(CustomerActivity::class)->latest(); }
+    public function usageSamples(): HasMany { return $this->hasMany(CustomerUsageSample::class)->latest('sampled_at'); }
 
     public function logActivity(string $activity, ?string $remarks = null, ?array $old = null, ?array $new = null): void
     {

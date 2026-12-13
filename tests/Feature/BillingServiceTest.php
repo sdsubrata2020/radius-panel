@@ -25,7 +25,7 @@ class BillingServiceTest extends TestCase
     public function test_exact_payment_renews_30_days_from_future_expiry(): void
     {
         $router = $this->router();
-        $c = $this->customer(null, $this->package(['price' => 500]), ['status' => 'expired', 'expire_date' => now()->subDays(3)->toDateString()]);
+        $c = $this->customer(null, $this->package(['price' => 500]), ['router_id' => $router->id, 'status' => 'expired', 'expire_date' => now()->subDays(3)->toDateString()]);
 
         $r = app(BillingService::class)->collect($c, 500, 'cash', null, $this->manager());
 
@@ -170,7 +170,8 @@ class BillingServiceTest extends TestCase
     public function test_expire_overdue_disables_on_router(): void
     {
         $router = $this->router();
-        $old = $this->customer(null, null, ['expire_date' => now()->subDays(2)->toDateString()]);
+        $old = $this->customer(null, null, ['router_id' => $router->id, 'expire_date' => now()->subDays(2)->toDateString()]);
+        app(\App\Services\MikrotikService::class)->sync($old);
         $ok = $this->customer(null, null, ['expire_date' => now()->addDay()->toDateString()]);
         $today = $this->customer(null, null, ['expire_date' => now()->toDateString()]);
 

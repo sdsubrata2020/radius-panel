@@ -6,6 +6,7 @@ use App\Models\ImportBatch;
 use App\Services\BulkImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class BulkImportController extends Controller
@@ -29,7 +30,7 @@ class BulkImportController extends Controller
             'router_id' => ['nullable', 'exists:routers,id'],
         ]);
         $path = $request->file('file')->store('imports');
-        $parsed = $this->imports->parseCsv(storage_path('app/'.$path));
+        $parsed = $this->imports->parseCsv(Storage::disk('local')->path($path));
         if ($parsed['errors'] !== [] && $parsed['rows'] === []) {
             return back()->with('error', implode(' ', $parsed['errors']));
         }
@@ -37,7 +38,7 @@ class BulkImportController extends Controller
             'router_id' => $data['router_id'] ?? null,
             'filename' => $request->file('file')->getClientOriginalName(),
             'status' => 'preview',
-            'summary' => ['path' => $path, 'preview' => array_slice($parsed['rows'], 0, 50), 'errors' => $parsed['errors'], 'total' => count($parsed['rows'])],
+            'summary' => ['path' => $path, 'rows' => $parsed['rows'], 'preview' => array_slice($parsed['rows'], 0, 50), 'errors' => $parsed['errors'], 'total' => count($parsed['rows'])],
             'user_id' => $request->user()->id,
         ]);
 
@@ -55,10 +56,13 @@ class BulkImportController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
         abort_unless($batch->status === 'preview', 404);
-        $path = $batch->summary['path'] ?? null;
-        abort_unless($path && is_file(storage_path('app/'.$path)), 404);
-        $parsed = $this->imports->parseCsv(storage_path('app/'.$path));
-        $this->imports->commit($batch, $parsed['rows'], $request->user());
+        $rows = $batch->summary['rows'] ?? [];
+        if ($rows === []) {
+            $path = $batch->summary['path'] ?? null;
+            abort_unless($path && is_file(Storage::disk('local')->path($path)), 404);
+            $rows = $this->imports->parseCsv(Storage::disk('local')->path($path))['rows'];
+        }
+        $this->imports->commit($batch, $rows, $request->user());
 
         return redirect()->route('bulk-import.index')->with('success', 'Import committed.');
     }

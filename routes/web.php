@@ -78,6 +78,7 @@ Route::prefix('admin')->middleware(['auth', 'staff'])->group(function () {
     Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
     Route::post('customers/bulk', [CustomerController::class, 'bulk'])->name('customers.bulk');
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
+    Route::get('customers/{customer}/usage-live', [CustomerController::class, 'usageLive'])->whereNumber('customer')->name('customers.usage-live');
     Route::get('customers/{customer}/edit', [CustomerController::class, 'edit'])->whereNumber('customer')->name('customers.edit');
     Route::put('customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer')->name('customers.update');
     Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->whereNumber('customer')->name('customers.destroy');

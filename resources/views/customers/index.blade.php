@@ -96,7 +96,9 @@
                 <tr>
                     @if($isPending)<td><input type="checkbox" class="rowcheck" name="ids[]" value="{{ $c->id }}"></td>@endif
                     <td class="hide-stack">{{ $c->cid }}</td>
-                    <td><span><a href="{{ route('customers.show', $c) }}" class="fw-semibold">{{ $c->username }}</a>@if($c->is_vip)<span class="badge bg-warning text-dark ms-1">VIP</span>@endif@if(!$c->is_listed)<span class="badge bg-secondary ms-1">Unlisted</span>@endif <span class="text-muted small d-md-none">#{{ $c->cid }}</span> <i class="bi bi-circle-fill small d-md-none {{ $c->is_online ? 'text-success' : 'text-secondary opacity-50' }}" title="{{ $c->is_online ? 'Online' : 'Offline' }}"></i></span>@if($c->sync_error)<i class="bi bi-exclamation-circle text-danger" title="{{ $c->sync_error }}"></i>@endif</td>
+                    <td><span><a href="{{ route('customers.show', $c) }}" class="fw-semibold">{{ $c->username }}</a>
+                        @if($c->is_vip)<span class="badge bg-warning text-dark ms-1">VIP</span>@endif
+                        @if(!$c->is_listed)<span class="badge bg-secondary ms-1">Unlisted</span>@endif <span class="text-muted small d-md-none">#{{ $c->cid }}</span> <i class="bi bi-circle-fill small d-md-none {{ $c->is_online ? 'text-success' : 'text-secondary opacity-50' }}" title="{{ $c->is_online ? 'Online' : 'Offline' }}"></i></span>@if($c->sync_error)<i class="bi bi-exclamation-circle text-danger" title="{{ $c->sync_error }}"></i>@endif</td>
                     <td><span class="badge text-bg-{{ $c->status_badge }}">{{ ucfirst($c->status) }}</span></td>
                     <td>{{ $c->expire_date?->format('d M Y') ?? '-' }}</td>
                     <td>{{ number_format((float) $c->bill_amount, 2) }} @if((float) $c->due_amount > 0)<span class="text-danger small">due {{ number_format((float) $c->due_amount, 2) }}</span>@endif <span class="badge text-bg-{{ $c->is_paid ? 'success' : 'light border' }}">{{ $c->is_paid ? 'Paid' : 'Unpaid' }}</span></td>

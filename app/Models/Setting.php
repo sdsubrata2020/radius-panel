@@ -25,6 +25,12 @@ class Setting extends Model
 
     public static function current(): self
     {
-        return static::query()->first() ?? static::query()->create(['company_name' => config('app.name')]);
+        return static::query()->first() ?? static::query()->create([
+            'company_name' => config('app.name'),
+            'operation_mode' => 'mikrotik',
+            'auto_enable_on_payment' => true,
+            'auto_suspend_on_due' => true,
+            'grace_days' => 0,
+        ]);
     }
 }
