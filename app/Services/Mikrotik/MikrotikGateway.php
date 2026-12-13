@@ -43,6 +43,25 @@ interface MikrotikGateway
      */
     public function activeSessions(Router $router): array;
 
+    /**
+     * One customer's live session + interface counters + instantaneous bitrates.
+     * On PPPoE: tx = download to customer, rx = upload from customer.
+     *
+     * @return array{
+     *   online:bool,
+     *   name:?string,
+     *   address:?string,
+     *   caller_id:?string,
+     *   uptime:?string,
+     *   bytes_in:?int,
+     *   bytes_out:?int,
+     *   rx_bps:?int,
+     *   tx_bps:?int,
+     *   interface:?string
+     * }|null  null when the router call failed hard (caller handles); online=false when offline
+     */
+    public function liveCustomerSession(Router $router, string $username): array;
+
     /** @return array<int,string> */
     public function listSecretNames(Router $router): array;
 }

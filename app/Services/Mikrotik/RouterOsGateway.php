@@ -124,18 +124,149 @@ class RouterOsGateway implements MikrotikGateway
 
     public function activeSessions(Router $router): array
     {
-        $rows = $this->client($router)->command('/ppp/active/print', [
-            '.proplist' => 'name,address,caller-id,uptime,bytes-in,bytes-out',
-        ]);
+        // Full print (no .proplist) so bytes-in/out appear when the ROS version provides them.
+        $rows = $this->client($router)->command('/ppp/active/print');
 
-        return array_map(fn ($r) => [
+        return array_map(fn ($r) => $this->mapActiveRow($r), $rows);
+    }
+
+    public function liveCustomerSession(Router $router, string $username): array
+    {
+        $api = $this->client($router);
+        $rows = $api->command('/ppp/active/print', [], ['?name='.$username]);
+        if ($rows === []) {
+            return [
+                'online' => false,
+                'name' => $username,
+                'address' => null,
+                'caller_id' => null,
+                'uptime' => null,
+                'bytes_in' => null,
+                'bytes_out' => null,
+                'rx_bps' => null,
+                'tx_bps' => null,
+                'interface' => null,
+            ];
+        }
+
+        $session = $this->mapActiveRow($rows[0]);
+        $iface = $this->resolvePppInterface($api, $username, $session['service'] ?? null);
+        $bytesIn = $session['bytes_in'];
+        $bytesOut = $session['bytes_out'];
+        $rxBps = null;
+        $txBps = null;
+
+        if ($iface) {
+            $counters = $this->interfaceCounters($api, $iface);
+            if ($counters) {
+                // Interface tx = to customer (download); rx = from customer (upload).
+                $bytesIn = $counters['tx_byte'];
+                $bytesOut = $counters['rx_byte'];
+            }
+            $rate = $this->monitorOnce($api, $iface);
+            if ($rate) {
+                $rxBps = $rate['rx_bps'];
+                $txBps = $rate['tx_bps'];
+            }
+        }
+
+        return [
+            'online' => true,
+            'name' => $session['name'],
+            'address' => $session['address'],
+            'caller_id' => $session['caller_id'],
+            'uptime' => $session['uptime'],
+            'bytes_in' => $bytesIn,
+            'bytes_out' => $bytesOut,
+            'rx_bps' => $rxBps,
+            'tx_bps' => $txBps,
+            'interface' => $iface,
+        ];
+    }
+
+    /** @param  array<string,string>  $r */
+    private function mapActiveRow(array $r): array
+    {
+        return [
             'name' => $r['name'] ?? '',
+            'service' => $r['service'] ?? null,
             'address' => $r['address'] ?? null,
             'caller_id' => $r['caller-id'] ?? null,
             'uptime' => $r['uptime'] ?? null,
-            'bytes_in' => isset($r['bytes-in']) ? (int) $r['bytes-in'] : null,
-            'bytes_out' => isset($r['bytes-out']) ? (int) $r['bytes-out'] : null,
-        ], $rows);
+            'bytes_in' => isset($r['bytes-in']) ? (int) $r['bytes-in'] : (isset($r['bytes_in']) ? (int) $r['bytes_in'] : null),
+            'bytes_out' => isset($r['bytes-out']) ? (int) $r['bytes-out'] : (isset($r['bytes_out']) ? (int) $r['bytes_out'] : null),
+        ];
+    }
+
+    private function resolvePppInterface(RouterOsClient $api, string $username, ?string $service): ?string
+    {
+        $kinds = array_values(array_unique(array_filter([
+            $service,
+            'pppoe',
+            'pptp',
+            'l2tp',
+            'sstp',
+            'ovpn',
+            'any',
+        ])));
+        $candidates = [];
+        foreach ($kinds as $kind) {
+            $candidates[] = '<'.$kind.'-'.$username.'>';
+            $candidates[] = $kind.'-'.$username;
+        }
+        $candidates[] = '<pppoe-'.$username.'>';
+        $candidates[] = 'pppoe-'.$username;
+
+        foreach (array_unique($candidates) as $name) {
+            $found = $api->command('/interface/print', ['.proplist' => 'name'], ['?name='.$name]);
+            if ($found !== []) {
+                return $found[0]['name'] ?? $name;
+            }
+        }
+
+        // Fallback: interface name contains the username.
+        $all = $api->command('/interface/print', ['.proplist' => 'name']);
+        foreach ($all as $row) {
+            $n = (string) ($row['name'] ?? '');
+            if ($n !== '' && str_contains($n, $username)) {
+                return $n;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{rx_byte:int,tx_byte:int}|null */
+    private function interfaceCounters(RouterOsClient $api, string $iface): ?array
+    {
+        $rows = $api->command('/interface/print', ['stats' => ''], ['?name='.$iface]);
+        if ($rows === []) {
+            return null;
+        }
+        $r = $rows[0];
+
+        return [
+            'rx_byte' => (int) ($r['rx-byte'] ?? $r['rx_byte'] ?? 0),
+            'tx_byte' => (int) ($r['tx-byte'] ?? $r['tx_byte'] ?? 0),
+        ];
+    }
+
+    /** @return array{rx_bps:int,tx_bps:int}|null */
+    private function monitorOnce(RouterOsClient $api, string $iface): ?array
+    {
+        $rows = $api->command('/interface/monitor-traffic', [
+            'interface' => $iface,
+            'once' => '',
+        ]);
+        if ($rows === []) {
+            return null;
+        }
+        $r = $rows[0];
+
+        return [
+            'rx_bps' => (int) ($r['rx-bits-per-second'] ?? 0),
+            'tx_bps' => (int) ($r['tx-bits-per-second'] ?? 0),
+        ];
     }
 
     private function client(Router $router): RouterOsClient

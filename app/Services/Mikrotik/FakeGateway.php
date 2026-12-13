@@ -15,8 +15,11 @@ class FakeGateway implements MikrotikGateway
     /** @var array<int,array<string,string>> */
     public static array $profiles = [];
 
-    /** @var array<int,array<int,string>> usernames currently "online" */
+    /** @var array<int,array<int,string|array<string,mixed>>> usernames currently "online" */
     public static array $active = [];
+
+    /** @var array<int,array<string,array{rx_bps:int,tx_bps:int,rx_byte?:int,tx_byte?:int}>> */
+    public static array $traffic = [];
 
     /** @var array<int,array<int,string>> log of actions for assertions */
     public static array $calls = [];
@@ -25,7 +28,7 @@ class FakeGateway implements MikrotikGateway
 
     public static function reset(): void
     {
-        self::$secrets = self::$profiles = self::$active = self::$calls = [];
+        self::$secrets = self::$profiles = self::$active = self::$traffic = self::$calls = [];
         self::$failing = false;
     }
 
@@ -123,6 +126,47 @@ class FakeGateway implements MikrotikGateway
                 'bytes_out' => 2_097_152,
             ];
         }, self::$active[$router->id] ?? []);
+    }
+
+    public function liveCustomerSession(Router $router, string $username): array
+    {
+        $this->guard($router, 'liveCustomerSession:'.$username);
+        foreach ($this->activeSessions($router) as $s) {
+            if ((string) $s['name'] === (string) $username) {
+                $t = self::$traffic[$router->id][$username] ?? [
+                    'rx_bps' => 2_000_000,
+                    'tx_bps' => 8_000_000,
+                    'rx_byte' => (int) ($s['bytes_out'] ?? 0),
+                    'tx_byte' => (int) ($s['bytes_in'] ?? 0),
+                ];
+
+                return [
+                    'online' => true,
+                    'name' => $s['name'],
+                    'address' => $s['address'],
+                    'caller_id' => $s['caller_id'],
+                    'uptime' => $s['uptime'],
+                    'bytes_in' => (int) ($t['tx_byte'] ?? $s['bytes_in']),
+                    'bytes_out' => (int) ($t['rx_byte'] ?? $s['bytes_out']),
+                    'rx_bps' => (int) $t['rx_bps'],
+                    'tx_bps' => (int) $t['tx_bps'],
+                    'interface' => '<pppoe-'.$username.'>',
+                ];
+            }
+        }
+
+        return [
+            'online' => false,
+            'name' => $username,
+            'address' => null,
+            'caller_id' => null,
+            'uptime' => null,
+            'bytes_in' => null,
+            'bytes_out' => null,
+            'rx_bps' => null,
+            'tx_bps' => null,
+            'interface' => null,
+        ];
     }
 
     private function guard(Router $router, string $call): void

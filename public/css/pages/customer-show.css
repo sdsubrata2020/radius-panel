@@ -1,10 +1,21 @@
-/* Customer show — live usage graphs */
-.customer-usage-card .card-header {
+/* Customer show — live usage graphs (modal) */
+#customerUsageModal .modal-title {
     font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
 }
 .usage-chart-wrap {
     position: relative;
-    height: 240px;
+    height: 220px;
+}
+.usage-chart-wrap--main {
+    height: 300px;
+    background: #f8fafc;
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 10px;
+    padding: .5rem;
 }
 .usage-stat {
     background: #f8fafc;

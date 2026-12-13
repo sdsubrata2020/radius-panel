@@ -203,34 +203,28 @@ class MikrotikService
     }
 
     /**
-     * Pull this customer's live /ppp/active row, update session fields, and store a usage sample.
+     * Pull this customer's live session + interface bitrate, update fields, store a usage sample.
      *
-     * @return array{ok:bool,online:bool,skipped:bool,message:string}
+     * @return array{ok:bool,online:bool,skipped:bool,message:string,rx_bps:?int,tx_bps:?int}
      */
     public function syncCustomerSession(Customer $customer): array
     {
         $router = $this->routerFor($customer);
         if (! $router) {
-            return ['ok' => true, 'online' => false, 'skipped' => true, 'message' => 'No active router configured.'];
+            return ['ok' => true, 'online' => false, 'skipped' => true, 'message' => 'No active router configured.', 'rx_bps' => null, 'tx_bps' => null];
         }
 
         try {
-            $match = null;
-            foreach ($this->gateway->activeSessions($router) as $s) {
-                if ((string) ($s['name'] ?? '') === (string) $customer->username) {
-                    $match = $s;
-                    break;
-                }
-            }
+            $live = $this->gateway->liveCustomerSession($router, (string) $customer->username);
 
-            if ($match) {
+            if ($live['online']) {
                 $customer->forceFill([
                     'is_online' => true,
                     'last_seen_at' => now(),
-                    'session_ip' => $match['address'] ?? null,
-                    'session_uptime' => $match['uptime'] ?? null,
-                    'session_bytes_in' => $match['bytes_in'] ?? null,
-                    'session_bytes_out' => $match['bytes_out'] ?? null,
+                    'session_ip' => $live['address'] ?? null,
+                    'session_uptime' => $live['uptime'] ?? null,
+                    'session_bytes_in' => $live['bytes_in'] ?? null,
+                    'session_bytes_out' => $live['bytes_out'] ?? null,
                     'sync_error' => null,
                 ])->save();
             } else {
@@ -244,18 +238,24 @@ class MikrotikService
                 ])->save();
             }
 
-            app(CustomerUsageService::class)->record($customer->fresh(), force: true);
+            $rx = $live['rx_bps'] ?? null;
+            $tx = $live['tx_bps'] ?? null;
+            app(CustomerUsageService::class)->record($customer->fresh(), force: true, rxBps: $rx, txBps: $tx);
 
             return [
                 'ok' => true,
-                'online' => (bool) $match,
+                'online' => (bool) $live['online'],
                 'skipped' => false,
-                'message' => $match ? 'Live session refreshed.' : 'Customer is offline on router.',
+                'message' => $live['online']
+                    ? ($live['interface'] ? 'Live traffic from '.$live['interface'] : 'Live session refreshed.')
+                    : 'Customer is offline on router.',
+                'rx_bps' => $rx,
+                'tx_bps' => $tx,
             ];
         } catch (Throwable $e) {
             $this->log($router->name, 'error', 'Session sync failed for '.$customer->username.': '.$e->getMessage());
 
-            return ['ok' => false, 'online' => (bool) $customer->is_online, 'skipped' => false, 'message' => $e->getMessage()];
+            return ['ok' => false, 'online' => (bool) $customer->is_online, 'skipped' => false, 'message' => $e->getMessage(), 'rx_bps' => null, 'tx_bps' => null];
         }
     }
 

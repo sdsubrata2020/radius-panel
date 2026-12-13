@@ -25,6 +25,7 @@ class CustomerUsageGraphTest extends TestCase
         $this->actingAs($admin)->get(route('customers.show', $customer))
             ->assertOk()
             ->assertSee('Live data graph')
+            ->assertSee('customerUsageModal')
             ->assertSee('usageVolumeChart')
             ->assertSee('↓ 2.0 MB');
 
@@ -40,26 +41,38 @@ class CustomerUsageGraphTest extends TestCase
         FakeGateway::$active[$router->id] = [
             ['name' => $customer->username, 'bytes_in' => 1_000_000, 'bytes_out' => 100_000, 'address' => '10.1.1.1', 'uptime' => '10m'],
         ];
+        FakeGateway::$traffic[$router->id][$customer->username] = [
+            'rx_bps' => 1_500_000,
+            'tx_bps' => 12_000_000,
+            'rx_byte' => 100_000,
+            'tx_byte' => 1_000_000,
+        ];
 
         app(MikrotikService::class)->syncCustomerSession($customer);
         CustomerUsageSample::query()->where('customer_id', $customer->id)->update([
             'sampled_at' => now()->subSeconds(20),
         ]);
 
-        FakeGateway::$active[$router->id] = [
-            ['name' => $customer->username, 'bytes_in' => 3_500_000, 'bytes_out' => 600_000, 'address' => '10.1.1.1', 'uptime' => '10m20s'],
+        FakeGateway::$traffic[$router->id][$customer->username] = [
+            'rx_bps' => 2_000_000,
+            'tx_bps' => 20_000_000,
+            'rx_byte' => 600_000,
+            'tx_byte' => 3_500_000,
         ];
 
         $this->actingAs($admin)->getJson(route('customers.usage-live', $customer))
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('chart.current.online', true)
+            ->assertJsonPath('chart.current.down_mbps', 20)
+            ->assertJsonPath('chart.current.up_mbps', 2)
             ->assertJsonStructure([
                 'chart' => ['labels', 'down_mb', 'up_mb', 'down_mbps', 'up_mbps', 'current'],
             ]);
 
         $this->assertGreaterThanOrEqual(2, CustomerUsageSample::query()->where('customer_id', $customer->id)->count());
-        $chart = $this->actingAs($admin)->getJson(route('customers.usage-live', $customer))->json('chart');
-        $this->assertNotEmpty($chart['labels']);
+        $sample = CustomerUsageSample::query()->where('customer_id', $customer->id)->latest('id')->first();
+        $this->assertSame(20_000_000, $sample->tx_bps);
+        $this->assertSame(2_000_000, $sample->rx_bps);
     }
 }

@@ -16,6 +16,8 @@ class CustomerUsageSample extends Model
         return [
             'bytes_in' => 'integer',
             'bytes_out' => 'integer',
+            'rx_bps' => 'integer',
+            'tx_bps' => 'integer',
             'is_online' => 'boolean',
             'sampled_at' => 'datetime',
         ];
