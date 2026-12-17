@@ -1,40 +1,87 @@
-/* Customer show — live usage graphs (modal) */
+/* Customer show — live usage graph modal (compact) */
+#customerUsageModal .modal-content {
+    border-radius: var(--radius, 12px);
+    overflow: hidden;
+}
+#customerUsageModal .modal-header {
+    border-bottom-color: var(--line, #e5e7eb);
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+#customerUsageModal .modal-body {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
 #customerUsageModal .modal-title {
     font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.35;
+}
+
+.usage-stat-row .usage-stat {
+    background: #f8fafc;
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 8px;
+    padding: 0.4rem 0.55rem;
+    min-height: 2.75rem;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .35rem;
-}
-.usage-chart-wrap {
-    position: relative;
-    height: 220px;
-}
-.usage-chart-wrap--main {
-    height: 300px;
-    background: #f8fafc;
-    border: 1px solid var(--line, #e5e7eb);
-    border-radius: 10px;
-    padding: .5rem;
-}
-.usage-stat {
-    background: #f8fafc;
-    border: 1px solid var(--line, #e5e7eb);
-    border-radius: 10px;
-    padding: .65rem .85rem;
+    flex-direction: column;
+    justify-content: center;
 }
 .usage-stat .lbl {
     display: block;
-    font-size: .72rem;
+    font-size: 0.65rem;
     text-transform: uppercase;
-    letter-spacing: .04em;
+    letter-spacing: 0.04em;
     color: var(--muted, #6b7280);
-    margin-bottom: .15rem;
+    margin-bottom: 0.05rem;
+    line-height: 1.2;
 }
 .usage-stat strong {
-    font-size: 1.05rem;
+    font-size: 0.82rem;
+    font-weight: 600;
     color: var(--ink, #111827);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-@media (max-width: 575.98px) {
-    .usage-chart-wrap { height: 200px; }
+
+.usage-chart-panel {
+    background: #fafbfc;
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 8px;
+    padding: 0.45rem 0.5rem 0.35rem;
+}
+.usage-chart-panel--rate {
+    background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+}
+.usage-chart-caption {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #4b5563;
+    margin-bottom: 0.25rem;
+    text-align: center;
+}
+.usage-chart-wrap {
+    position: relative;
+    height: 148px;
+}
+.usage-chart-wrap--main {
+    height: 148px;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+@media (max-width: 767.98px) {
+    #customerUsageModal .modal-dialog {
+        margin: 0.5rem;
+        max-width: calc(100% - 1rem);
+    }
+    .usage-chart-wrap,
+    .usage-chart-wrap--main {
+        height: 132px;
+    }
 }

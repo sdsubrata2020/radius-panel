@@ -125,37 +125,40 @@
 </div>
 
 <div class="modal fade" id="customerUsageModal" tabindex="-1" aria-labelledby="customerUsageModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content customer-usage-card" id="customerUsageCard" data-live-url="{{ route('customers.usage-live', $customer) }}">
-            <div class="modal-header">
-                <h5 class="modal-title" id="customerUsageModalLabel">
-                    Live data graph — {{ $customer->username }}
-                    <span class="badge text-bg-{{ $customer->is_online ? 'success' : 'secondary' }} ms-1" id="usageOnlineBadge">{{ $customer->is_online ? 'Online' : 'Offline' }}</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <p class="small text-muted mb-0" id="usagePollHint">Live from MikroTik · every 1s while open</p>
-                    <span class="small text-danger ms-auto" id="usageSyncError" hidden></span>
+            <div class="modal-header py-2">
+                <div class="min-w-0">
+                    <h6 class="modal-title mb-0" id="customerUsageModalLabel">
+                        Live data — {{ $customer->username }}
+                        <span class="badge text-bg-{{ $customer->is_online ? 'success' : 'secondary' }} align-middle" id="usageOnlineBadge">{{ $customer->is_online ? 'Online' : 'Offline' }}</span>
+                    </h6>
+                    <p class="small text-muted mb-0 mt-1" id="usagePollHint">MikroTik · 1s refresh while open</p>
                 </div>
-                <div class="row g-3 usage-stat-row mb-3">
+                <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-2 pb-3">
+                <span class="small text-danger d-block text-end mb-1" id="usageSyncError" hidden></span>
+                <div class="row g-2 usage-stat-row mb-2">
                     <div class="col-6 col-md-3"><div class="usage-stat"><span class="lbl">Download</span><strong id="statDown">—</strong></div></div>
                     <div class="col-6 col-md-3"><div class="usage-stat"><span class="lbl">Upload</span><strong id="statUp">—</strong></div></div>
                     <div class="col-6 col-md-3"><div class="usage-stat"><span class="lbl">↓ Mbps</span><strong id="statDownMbps">—</strong></div></div>
                     <div class="col-6 col-md-3"><div class="usage-stat"><span class="lbl">↑ Mbps</span><strong id="statUpMbps">—</strong></div></div>
                 </div>
-                <div class="usage-chart-wrap usage-chart-wrap--main mb-2">
-                    <canvas id="usageRateChart" aria-label="Live transfer rate"></canvas>
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <div class="usage-chart-panel usage-chart-panel--rate">
+                            <span class="usage-chart-caption">Live rate (Mbps)</span>
+                            <div class="usage-chart-wrap usage-chart-wrap--main"><canvas id="usageRateChart" aria-label="Live transfer rate"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="usage-chart-panel">
+                            <span class="usage-chart-caption">Session volume (MB)</span>
+                            <div class="usage-chart-wrap"><canvas id="usageVolumeChart" aria-label="Session data volume"></canvas></div>
+                        </div>
+                    </div>
                 </div>
-                <p class="small text-muted text-center mb-3">Live rate (Mbps) — real-time from router interface</p>
-                <div class="usage-chart-wrap">
-                    <canvas id="usageVolumeChart" aria-label="Session data volume"></canvas>
-                </div>
-                <p class="small text-muted text-center mb-0 mt-1">Session volume (MB)</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -187,7 +190,7 @@
             maintainAspectRatio: false,
             animation: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { position: 'bottom' } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } },
             scales: {
                 x: { ticks: { maxTicksLimit: 8, maxRotation: 0 } },
                 y: { beginAtZero: true, ticks: { callback: v => v + ' ' + ySuffix } },
